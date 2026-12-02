@@ -48,6 +48,7 @@ static inline int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ?
 #endif
 
 static uint8_t flash_ok;          /* JEDEC id matched at boot */
+static uint32_t flash_boot_id, flash_boot_mode;   /* what the boot check saw (SysEx 09) */
 static void audio_silence(void);
 static int st_read(uint32_t off, void *dst, uint32_t n)   /* 256-byte IRQ-off windows: audio keeps up */
 {
