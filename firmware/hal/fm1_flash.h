@@ -143,7 +143,14 @@ RAMINL int fl_wait_ready(uint32_t max_us, uint32_t *took_us)
 
 /* ---- entry points: IRQs OFF, args/buffers in RAM ---- */
 
-static RAMFN uint32_t fl_jedec_ram(void)                 /* expect 0x856014 */
+/* The 1 MiB parts the FM-1 ships with: Puya 0x856014 (first units), UC25HQ80 0xB36014 (newer units).
+ * Both take the plain commands used below (9F, 05, 35, 06, 20, 02, 0B). */
+#define FL_JEDEC_PUYA   0x856014u
+#define FL_JEDEC_UC     0xB36014u
+#define FL_JEDEC_OK(id) ((id) == FL_JEDEC_PUYA || (id) == FL_JEDEC_UC)
+static inline uint32_t fl_sfc_mode(void) { return (SFC_CON >> 8) & 0xFu; }   /* the boot's XIP mode (6, 7: not handled) */
+
+static RAMFN uint32_t fl_jedec_ram(void)                 /* expect 0x856014 or 0xB36014 */
 {
     fl_saved_t s; uint32_t id;
     if (fl_enter(&s)) return 0;

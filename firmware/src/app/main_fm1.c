@@ -204,6 +204,24 @@ static void dev_sysex(void)
         ota_wire_send(r, 6 + 5 * 12);
         return;
     }
+    case 9: {                                       /* the flash: ok flag, the id and XIP mode seen at boot, the id now */
+        static uint8_t r[6 + 5 * 4 + 1];
+        uint32_t f = irq_save(), now_id = FL_FAR(fl_jedec_ram)();
+        irq_restore(f);
+        r[0] = 0xF0;
+        r[1] = 0x7D;
+        r[2] = 0x42;
+        r[3] = 0x31;
+        r[4] = 0x09;
+        ota_frame_done();
+        dev_put(r + 5, flash_ok);
+        dev_put(r + 10, flash_boot_id);
+        dev_put(r + 15, flash_boot_mode);
+        dev_put(r + 20, now_id);
+        r[25] = 0xF7;
+        ota_wire_send(r, 26);
+        return;
+    }
     case 5: {                                       /* the store: each object's length in flash, its last save */
         static uint8_t r[6 + 15 * OBJ_NOBJ + 1];
         static uint8_t tmp[PLAT_STORE_MAX];
@@ -453,7 +471,9 @@ static void fm1_main(void)
     uint32_t last_frame = 0;
     {
         uint32_t f = irq_save();
-        flash_ok = FL_FAR(fl_jedec_ram)() == 0x856014u;   /* the expected 1 MiB part, else RAM only */
+        flash_boot_mode = fl_sfc_mode();
+        flash_boot_id = FL_FAR(fl_jedec_ram)();
+        flash_ok = FL_JEDEC_OK(flash_boot_id);   /* one of the known 1 MiB parts, else RAM only */
         irq_restore(f);
         if (flash_ok)
             ota_boot_cleanup();
